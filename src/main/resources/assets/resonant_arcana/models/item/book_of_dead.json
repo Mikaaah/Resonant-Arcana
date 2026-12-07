@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/book_of_dead"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/book_of_dead"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/book_of_dead"
+  },
+  "gui_light": "front"
+}

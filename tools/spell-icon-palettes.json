@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "description": "Pixel-preserving icon ramps matched to Spell.Theme and the existing special spell visuals. Stops run from dark plate to bright highlight.",
+  "stops": [
+    0.0,
+    0.28,
+    0.48,
+    0.68,
+    0.86,
+    1.0
+  ],
+  "palettes": {
+    "MAGIC": [
+      "171021",
+      "34213f",
+      "60328d",
+      "a44ce0",
+      "d19bff",
+      "faf0ff"
+    ],
+    "BLOOD": [
+      "1b1018",
+      "3e1823",
+      "7d1734",
+      "c12a43",
+      "f1687c",
+      "ffe4e8"
+    ],
+    "POISON": [
+      "121b12",
+      "263c20",
+      "44782b",
+      "73bd3a",
+      "b3ec6a",
+      "f1ffd6"
+    ],
+    "FIRE": [
+      "1c1010",
+      "4a2420",
+      "9c3020",
+      "ed6020",
+      "ffb33c",
+      "fff1be"
+    ],
+    "THUNDER": [
+      "101923",
+      "18394d",
+      "1c6e9a",
+      "35bced",
+      "91e6ff",
+      "f0fcff"
+    ],
+    "DARK": [
+      "130d1c",
+      "2a1d3e",
+      "452864",
+      "7443a9",
+      "b388e4",
+      "eee0ff"
+    ],
+    "GRAVITY": [
+      "1c0f23",
+      "3a2048",
+      "6e337e",
+      "b354c8",
+      "e49bf2",
+      "fdeaff"
+    ],
+    "SOUL": [
+      "101f1b",
+      "173f3b",
+      "1b7975",
+      "26b8b1",
+      "81e5d4",
+      "e4fff9"
+    ],
+    "HOLY": [
+      "1c1814",
+      "453b2b",
+      "937738",
+      "d3aa52",
+      "ffe49b",
+      "ffffe9"
+    ],
+    "ICE": [
+      "111a23",
+      "223c50",
+      "3d7898",
+      "76b9d6",
+      "b3e9fa",
+      "f5ffff"
+    ],
+    "AMBER": [
+      "1c1610",
+      "433122",
+      "80532b",
+      "c58b3f",
+      "f3c577",
+      "fff1ce"
+    ],
+    "CANDY": [
+      "1f121d",
+      "44243e",
+      "873e76",
+      "d277bc",
+      "ffb2df",
+      "fff0fb"
+    ],
+    "MINT": [
+      "111d1c",
+      "1f403a",
+      "3b8476",
+      "76c7b3",
+      "b7eddb",
+      "f4fff8"
+    ],
+    "ABYSS": [
+      "0e1821",
+      "183343",
+      "235d7c",
+      "3c9fb9",
+      "87d6e4",
+      "e1faff"
+    ],
+    "EMBER": [
+      "1d1210",
+      "4a2423",
+      "91372d",
+      "d65437",
+      "fb9958",
+      "ffe4bc"
+    ],
+    "SAND": [
+      "1c1813",
+      "41362a",
+      "7d6040",
+      "b18b58",
+      "dfbd86",
+      "fff0ce"
+    ],
+    "EMERALD": [
+      "0c1b13",
+      "173f2b",
+      "267c49",
+      "40be68",
+      "98ebad",
+      "e5ffec"
+    ],
+    "RHO": [
+      "180f24",
+      "342044",
+      "62348c",
+      "a458dc",
+      "d69bff",
+      "ffeaff"
+    ]
+  },
+  "themeDefaults": {
+    "MAGIC": "MAGIC",
+    "BLOOD": "BLOOD",
+    "POISON": "POISON",
+    "FIRE": "FIRE",
+    "THUNDER": "THUNDER",
+    "DARK": "DARK",
+    "GRAVITY": "GRAVITY",
+    "SOUL": "SOUL",
+    "HOLY": "HOLY",
+    "ICE": "ICE"
+  },
+  "areaDefaults": {
+    "primordial_caves": {
+      "POISON": "AMBER"
+    },
+    "abyssal_chasm": {
+      "ICE": "ABYSS"
+    },
+    "candy_cavity": {
+      "MAGIC": "CANDY",
+      "ICE": "MINT"
+    },
+    "kraken": {
+      "ICE": "ABYSS"
+    },
+    "helvar": {
+      "DARK": "EMBER"
+    },
+    "sandworm": {
+      "POISON": "SAND"
+    }
+  },
+  "overrides": {
+    "DOOM_BEAM": {
+      "palette": "EMERALD",
+      "reason": "Existing emerald plasma beam, rather than the Ender school's violet."
+    },
+    "AMETHYST_NOVA": {
+      "palette": "MAGIC",
+      "reason": "Amethyst crystal burst within the Eldritch school."
+    },
+    "RHO_AIAS": {
+      "palette": "RHO",
+      "reason": "Existing rose-violet flower shield."
+    },
+    "TREMORZILLA_CATACLYSM": {
+      "palette": "MAGIC",
+      "reason": "Existing purple retro Tremorzilla beam, distinct from the green base breath."
+    },
+    "CARAMEL_CATAPULT": {
+      "palette": "AMBER",
+      "reason": "Amber caramel launch pad, rather than the Nature school's green."
+    },
+    "KRAKENS_GRASP": {
+      "palette": "ABYSS",
+      "reason": "Native water and tentacle effects."
+    },
+    "KRAKENS_WRATH": {
+      "palette": "ABYSS",
+      "reason": "Native water and tentacle effects."
+    },
+    "KRAKENS_UNDERTOW": {
+      "palette": "ABYSS",
+      "reason": "Native water and tentacle effects."
+    },
+    "HELVARS_RIFT": {
+      "palette": "EMBER",
+      "reason": "Existing ember-red Helvar rift."
+    },
+    "HELVARS_FRACTURE": {
+      "palette": "EMBER",
+      "reason": "Existing ember-red Helvar fracture."
+    },
+    "HELVARS_SWORDFALL": {
+      "palette": "EMBER",
+      "reason": "Existing ember-red Helvar sword effects."
+    },
+    "SANDWORMS_ERUPTION": {
+      "palette": "SAND",
+      "reason": "Native sand columns, rather than the Ender school's magenta."
+    },
+    "SANDWORMS_QUICKSAND": {
+      "palette": "SAND",
+      "reason": "Native sand vortex, rather than the Ender school's magenta."
+    },
+    "POLARITY_BOLT": {
+      "palette": "EMBER",
+      "secondary": "THUNDER",
+      "reason": "Existing scarlet-and-azure magnetic poles."
+    },
+    "PLANETARY_POLARITY": {
+      "palette": "EMBER",
+      "secondary": "THUNDER",
+      "reason": "Existing opposing scarlet-and-azure magnetic poles."
+    },
+    "LODESTONE_SNARE": {
+      "palette": "EMBER",
+      "secondary": "THUNDER",
+      "reason": "Existing red and blue magnetic pylons."
+    },
+    "HELVAR_FINAL_EDICT": {
+      "palette": "THUNDER",
+      "secondary": "MAGIC",
+      "reason": "Requested native Helvar blue and violet spectral palette"
+    },
+    "WARDENS_JUDGEMENT": {
+      "palette": "SOUL",
+      "reason": "Warden sonic echo cyan"
+    }
+  }
+}

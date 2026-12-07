@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASA",
+    "BNB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:ghast_tear"
+    },
+    "B": {
+      "item": "minecraft:nether_wart"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "N": {
+      "item": "irons_spellbooks:netherite_spell_book"
+    }
+  },
+  "result": {
+    "id": "resonant_arcana:book_of_blood",
+    "count": 1
+  }
+}

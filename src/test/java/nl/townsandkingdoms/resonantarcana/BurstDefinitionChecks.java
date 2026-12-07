@@ -4,18 +4,18 @@ import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.zip.ZipFile;
+import java.util.Objects;
 
-/** Compare real baseline definitions, so tier changes cannot silently affect ordinary spells. */
+/** Compare the recorded pre-burst definitions so tier changes cannot silently affect ordinary spells. */
 public final class BurstDefinitionChecks {
     private static int checks;
     private static void check(boolean value, String message) { checks++; if(!value) throw new AssertionError(message); }
     public static void main(String[] args) throws Exception {
         int balanced = 0;
         SpellCatalogue.validateRegistry();
-        try(var baseline = new ZipFile("baseline/resonant-arcana-1.1.3.jar")) {
-            var root = JsonParser.parseString(new String(baseline.getInputStream(baseline.getEntry("assets/resonant_arcana/catalogue.json")).readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
-            var old = root.getAsJsonObject("spells");
+        var snapshot = BurstDefinitionChecks.class.getResourceAsStream("/resonant-arcana-1.1.3-definitions.json");
+        try (var input = Objects.requireNonNull(snapshot, "Missing pre-burst spell definition fixture")) {
+            var old = JsonParser.parseString(new String(input.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             check(Spell.values().length == old.size() + 5, "exactly five new spells");
             for(var entry : old.entrySet()) {
                 Spell spell = Spell.valueOf(entry.getKey());

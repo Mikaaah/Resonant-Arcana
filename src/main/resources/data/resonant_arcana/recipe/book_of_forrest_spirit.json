@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASA",
+    "BNB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:moss_block"
+    },
+    "B": {
+      "item": "minecraft:glow_berries"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "N": {
+      "item": "irons_spellbooks:netherite_spell_book"
+    }
+  },
+  "result": {
+    "id": "resonant_arcana:book_of_forrest_spirit",
+    "count": 1
+  }
+}

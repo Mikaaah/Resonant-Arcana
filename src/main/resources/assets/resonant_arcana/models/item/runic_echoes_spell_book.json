@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/runic_echoes_spell_book"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/runic_echoes_spell_book"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/runic_echoes_spell_book"
+  },
+  "gui_light": "front"
+}

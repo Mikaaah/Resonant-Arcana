@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/book_of_star"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/book_of_star"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/book_of_star"
+  },
+  "gui_light": "front"
+}

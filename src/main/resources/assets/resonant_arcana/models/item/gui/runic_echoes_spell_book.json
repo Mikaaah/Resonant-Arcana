@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "resonant_arcana:item/runic_echoes_spell_book"
+  }
+}

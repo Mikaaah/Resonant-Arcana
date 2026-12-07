@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "resonant_arcana:runic_echoes_spell_book",
+    "resonant_arcana:phoenix_spell_book",
+    "resonant_arcana:deathchill_spell_book",
+    "resonant_arcana:book_of_dead",
+    "resonant_arcana:mythic_book",
+    "resonant_arcana:book_of_blood",
+    "resonant_arcana:book_of_star",
+    "resonant_arcana:book_of_forrest_spirit",
+    "resonant_arcana:golden_book"
+  ]
+}

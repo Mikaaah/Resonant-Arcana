@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "project": "resonant-arcana",
+  "artifact_id": "resonant-arcana",
+  "version": "1.2.2",
+  "edition": "standard",
+  "changelog": "CHANGELOG.md",
+  "targets": [
+    {
+      "id": "neoforge-1.21.1",
+      "loader": "neoforge",
+      "minecraft": "1.21.1",
+      "java": 21
+    }
+  ],
+  "historical_aliases": [
+    {
+      "public_version": "0.4.0",
+      "internal_version": "0.8.0"
+    },
+    {
+      "role": "development hotfix baseline",
+      "internal_version": "0.8.1",
+      "sha256": "f6a80bb86063af69e95aade62fee05e1af1f362e7c2bff66b148e00e661534d3"
+    },
+    {
+      "role": "former development name for the God Incarnations content update",
+      "public_version": "1.1.0",
+      "internal_version": "1.0.1",
+      "sha256": "27b0991b48e0ba876bd7439bc1121b18fc2a397a5fa90e71aae07ff358729098"
+    }
+  ]
+}

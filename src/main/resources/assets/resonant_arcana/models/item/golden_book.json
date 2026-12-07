@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/golden_book"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/golden_book"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/golden_book"
+  },
+  "gui_light": "front"
+}

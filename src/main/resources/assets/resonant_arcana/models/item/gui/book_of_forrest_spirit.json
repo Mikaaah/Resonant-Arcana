@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "resonant_arcana:item/book_of_forrest_spirit"
+  }
+}

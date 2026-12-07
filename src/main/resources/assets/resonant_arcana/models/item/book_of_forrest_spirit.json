@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/book_of_forrest_spirit"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/book_of_forrest_spirit"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/book_of_forrest_spirit"
+  },
+  "gui_light": "front"
+}

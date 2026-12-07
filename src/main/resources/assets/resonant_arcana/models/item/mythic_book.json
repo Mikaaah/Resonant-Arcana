@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/mythic_book"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/mythic_book"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/mythic_book"
+  },
+  "gui_light": "front"
+}

@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    "resonant_arcana:confuse",
+    "resonant_arcana:stun",
+    "resonant_arcana:capture",
+    "resonant_arcana:launch",
+    "resonant_arcana:blood_stun",
+    "resonant_arcana:shadow_cage",
+    "resonant_arcana:static_shock",
+    "resonant_arcana:force_push",
+    "resonant_arcana:force_pull",
+    "resonant_arcana:gravity_choke",
+    "resonant_arcana:soul_prison",
+    "resonant_arcana:crimson_tether",
+    "resonant_arcana:thorn_lash",
+    "resonant_arcana:gorgon_gaze",
+    "resonant_arcana:glacial_prison",
+    "resonant_arcana:void_exile",
+    {
+      "id": "resonant_arcana:emp_surge",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:frostmint_hex",
+      "required": false
+    },
+    "resonant_arcana:angel_scream",
+    "resonant_arcana:cinder_fuse",
+    "resonant_arcana:orbit_exchange",
+    "resonant_arcana:mirror_ice",
+    {
+      "id": "resonant_arcana:lodestone_snare",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:stolen_shadow",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:whiteout_hunt",
+      "required": false
+    }
+  ]
+}

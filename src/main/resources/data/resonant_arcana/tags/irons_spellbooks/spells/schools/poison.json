@@ -1,0 +1,76 @@
+{
+  "replace": false,
+  "values": [
+    "resonant_arcana:poison_spark",
+    "resonant_arcana:poison_wave",
+    "resonant_arcana:venom_bolt",
+    "resonant_arcana:miasma_field",
+    "resonant_arcana:withering_hex",
+    "resonant_arcana:thorn_lash",
+    "resonant_arcana:viper_fangs",
+    "resonant_arcana:bramble_ring",
+    "resonant_arcana:toxic_molt",
+    "resonant_arcana:spore_totem",
+    "resonant_arcana:corrosive_rain",
+    "resonant_arcana:gorgon_gaze",
+    {
+      "id": "resonant_arcana:krakens_grasp",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:krakens_wrath",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:krakens_undertow",
+      "required": false
+    },
+    "resonant_arcana:worldroot_catastrophe",
+    {
+      "id": "resonant_arcana:amber_talon",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:tectonic_stampede",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:acid_glob",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:tremorzilla_breath",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:nuclear_strike",
+      "required": false
+    },
+    "resonant_arcana:verdant_awakening",
+    {
+      "id": "resonant_arcana:primordial_sovereign",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:tremorzilla_cataclysm",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:sandworm_world_devourer",
+      "required": false
+    },
+    "resonant_arcana:mycelial_relay",
+    {
+      "id": "resonant_arcana:amber_stasis",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:fallout_bloom",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:caramel_catapult",
+      "required": false
+    }
+  ]
+}

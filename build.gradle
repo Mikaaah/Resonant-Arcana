@@ -2,10 +2,11 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.148'
 }
-version = '1.2.2'
+version = new groovy.json.JsonSlurper().parse(file('src/main/resources/release.json')).version
 group = 'nl.townsandkingdoms.resonantarcana'
 base.archivesName = 'resonant-arcana'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.withSourcesJar()
 neoForge {
     version = '21.1.219'
     runs {
@@ -14,51 +15,60 @@ neoForge {
     }
     mods { resonant_arcana { sourceSet sourceSets.main } }
 }
-dependencies {
-    compileOnly files('baseline/resonant-arcana-1.1.3.jar')
-    compileOnly fileTree('libs') { include '*.jar' }
-    if (!file('libs/irons-spellbooks.jar').isFile()) {
-        compileOnly('io.redspace:irons_spellbooks:1.21.1-3.16.3') { transitive = false }
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
     }
-    testImplementation files('baseline/resonant-arcana-1.1.3.jar')
 }
-repositories { maven { url = 'https://code.redspace.io/releases' } }
+
+dependencies {
+    implementation('maven.modrinth:irons-spells-n-spellbooks:slKLosTb') { transitive = false }
+    implementation('maven.modrinth:curios:yohfFbgD') { transitive = false }
+    implementation('maven.modrinth:geckolib:RVIo5f6E') { transitive = false }
+    runtimeOnly('maven.modrinth:9nfaJPtX:sQyzhxuH') { transitive = false } // Iron's Lib
+    runtimeOnly('maven.modrinth:playeranimator:q60QWuOK') { transitive = false }
+
+    def integrations = [
+        'maven.modrinth:q2bV1Tm1:lE9PF6Wp', // Bosses'Rise 2.1.2
+        'maven.modrinth:kSsLSjEt:pC1MYhqR', // Alex's Caves 2.0.10
+        'maven.modrinth:XjY0RcQj:mIylVpkN'  // Citadel 2.7.6
+    ]
+    integrations.each { dependency ->
+        compileOnly(dependency) { transitive = false }
+        if (providers.gradleProperty('withOptionalMods').isPresent()) {
+            runtimeOnly(dependency) { transitive = false }
+        }
+    }
+}
+
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
-tasks.named('jar') { exclude '**/VisibilityClientChecks*'; exclude '**/BurstServerChecks*' }
+tasks.named('jar') {
+    from('LICENSE', 'AUDIO_CREDITS.md', 'THIRD_PARTY_NOTICES.md')
+    exclude '**/VisibilityClientChecks*', '**/BurstServerChecks*'
+}
 def releaseVersion = project.version.toString()
 tasks.named('processResources') {
-    dependsOn compileJava
-    inputs.file('config-translations.json')
     inputs.property('releaseVersion', releaseVersion)
-    from(zipTree('baseline/resonant-arcana-1.1.3.jar')) {
-        exclude { entry -> file('src/main/resources/' + entry.path).isFile() }
-        exclude { entry -> file("build/classes/java/main/${entry.path}").isFile() }
-    }
-    filesMatching('META-INF/neoforge.mods.toml') { filter { line -> line.replace('version="1.1.3"', "version=\"${releaseVersion}\"") } }
-    filesMatching('pack.mcmeta') { filter { line -> line.replace('Kingdom Wands resources', 'Resonant Arcana resources') } }
-    filesMatching('release.json') { filter { line -> line.replace('1.1.3', releaseVersion) } }
-    doFirst { delete destinationDir }
-    doLast {
-        def langFile = new File(destinationDir, 'assets/resonant_arcana/lang/en_us.json')
-        def lang = new groovy.json.JsonSlurper().parse(langFile)
-        lang.putAll(new groovy.json.JsonSlurper().parse(file('config-translations.json')))
-        langFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(lang)) + '\n'
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { line -> line.startsWith('version="') ? "version=\"${releaseVersion}\"".toString() : line }
     }
 }
 tasks.register('printClasspath') { doLast { file('classpath.txt').text = sourceSets.main.runtimeClasspath.asPath } }
 tasks.register('visibilityChecks', JavaExec) {
     dependsOn testClasses
-    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.test.compileClasspath + fileTree('libs') { include '*.jar' }
+    classpath = sourceSets.test.runtimeClasspath
     mainClass = 'nl.townsandkingdoms.resonantarcana.VisibilityConfigChecks'
 }
 
 tasks.register('burstChecks', JavaExec) {
     dependsOn testClasses
-    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.test.compileClasspath + fileTree('libs') { include '*.jar' }
+    classpath = sourceSets.test.runtimeClasspath
     mainClass = 'nl.townsandkingdoms.resonantarcana.BurstDefinitionChecks'
 }
+tasks.named('check') { dependsOn 'visibilityChecks', 'burstChecks' }
 
 tasks.named('runServer') {
     doFirst { if (System.getProperty('resonant_arcana.burstChecks') == 'true') delete file('build/validation/burst-server-checks.json') }

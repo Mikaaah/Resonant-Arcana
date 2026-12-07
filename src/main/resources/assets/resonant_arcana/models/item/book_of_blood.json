@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "resonant_arcana:item/3d/book_of_blood"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "resonant_arcana:item/gui/book_of_blood"
+    }
+  },
+  "textures": {
+    "particle": "resonant_arcana:item/book_of_blood"
+  },
+  "gui_light": "front"
+}

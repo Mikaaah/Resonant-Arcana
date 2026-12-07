@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "resonant_arcana:caramel_catapult",
+      "required": false
+    }
+  ]
+}

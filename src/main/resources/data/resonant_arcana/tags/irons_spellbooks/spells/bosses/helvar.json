@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "resonant_arcana:helvar_final_edict",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:oathbreaker_chains",
+      "required": false
+    }
+  ]
+}
