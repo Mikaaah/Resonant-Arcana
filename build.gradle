@@ -68,7 +68,11 @@ tasks.register('burstChecks', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'nl.townsandkingdoms.resonantarcana.BurstDefinitionChecks'
 }
-tasks.named('check') { dependsOn 'visibilityChecks', 'burstChecks' }
+tasks.named('test', Test) {
+    // The existing validation fixtures run as Java entry points.
+    dependsOn 'visibilityChecks', 'burstChecks'
+    failOnNoDiscoveredTests = false
+}
 
 tasks.named('runServer') {
     doFirst { if (System.getProperty('resonant_arcana.burstChecks') == 'true') delete file('build/validation/burst-server-checks.json') }
