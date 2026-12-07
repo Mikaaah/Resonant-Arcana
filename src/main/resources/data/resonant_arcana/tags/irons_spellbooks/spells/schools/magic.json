@@ -31,6 +31,10 @@
       "id": "resonant_arcana:confection_apocalypse",
       "required": false
     },
-    "resonant_arcana:orbital_ray"
+    "resonant_arcana:orbital_ray",
+    "resonant_arcana:arcane_hand",
+    "resonant_arcana:spell_prism",
+    "resonant_arcana:rho_aias",
+    "resonant_arcana:planet_befall"
   ]
 }

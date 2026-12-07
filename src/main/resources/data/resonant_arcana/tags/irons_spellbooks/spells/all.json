@@ -328,6 +328,58 @@
       "id": "resonant_arcana:dragon_primordial_inferno",
       "required": false
     },
-    "resonant_arcana:orbital_ray"
+    "resonant_arcana:orbital_ray",
+    "resonant_arcana:angel_scream",
+    "resonant_arcana:arcane_hand",
+    "resonant_arcana:spell_prism",
+    "resonant_arcana:blood_price",
+    "resonant_arcana:cinder_fuse",
+    "resonant_arcana:folded_passage",
+    "resonant_arcana:orbit_exchange",
+    "resonant_arcana:storm_rail",
+    "resonant_arcana:echo_decoy",
+    "resonant_arcana:choir_of_the_lost",
+    "resonant_arcana:mycelial_relay",
+    "resonant_arcana:martyrs_aegis",
+    "resonant_arcana:mirror_ice",
+    {
+      "id": "resonant_arcana:lodestone_snare",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:amber_stasis",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:fallout_bloom",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:pressure_bell",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:stolen_shadow",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:caramel_catapult",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:oathbreaker_chains",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:whiteout_hunt",
+      "required": false
+    },
+    "resonant_arcana:rho_aias",
+    "resonant_arcana:wardens_judgement",
+    "resonant_arcana:planet_befall",
+    "resonant_arcana:preserver_of_fortune",
+    "resonant_arcana:musou_shinsetsu",
+    "resonant_arcana:winds_grand_ode",
+    "resonant_arcana:celestial_shower"
   ]
 }

@@ -36,7 +36,7 @@ public final class SpellEngine {
     private SpellEngine() {}
     static boolean activeFor(ServerPlayer player,Spell s){return ACTIVE.stream().anyMatch(c->c.owner.equals(player.getUUID())&&c.spell==s);}
     public static int activeCount(){return ACTIVE.size();}
-    public static void clear(){ACTIVE.forEach(SpellEngine::cleanup);AdvancedSpells.clear();GodSpells.clear();OrbitalRay.clear();ACTIVE.clear();COOLDOWNS.clear();LAST_ACTION.clear();ticks=0;visualPoints=0;SpellVisuals.tick();}
+    public static void clear(){ACTIVE.forEach(SpellEngine::cleanup);AdvancedSpells.clear();ExpansionSpells.clear();GodSpells.clear();OrbitalRay.clear();BurstStatus.clear();ACTIVE.clear();COOLDOWNS.clear();LAST_ACTION.clear();ticks=0;visualPoints=0;SpellVisuals.tick();}
     public static void action(ServerPlayer player,int action) {
         if(action<0||!player.isAlive()||player.isSpectator())return;
         ItemStack stack=player.getMainHandItem();
@@ -44,7 +44,7 @@ public final class SpellEngine {
         if(action>=3&&action-3>=wand.spells.size())return;
         if(LAST_ACTION.getOrDefault(player.getUUID(),Long.MIN_VALUE)==ticks)return;
         LAST_ACTION.put(player.getUUID(),ticks);
-        if(action==0){if(ArcanaConfig.WAND_CASTING.get())IronsCompat.castWand(player,wand.selected(stack),stack);else message(player,"Use your spellbook to cast");}
+        if(action==0){if(ArcanaConfig.WAND_CASTING.get())IronsCompat.castWand(player,wand.selected(stack),stack);else message(player,SpellText.text("message.use_your_spellbook_to_cast","Use your spellbook to cast"));}
         else if(action==2&&IronsCompat.learnOffhand(player,wand,stack))return;
         else if(action>=3){if(action-3<wand.spells.size()){IronsCompat.cancel(player);wand.select(stack,action-3);wand.announce(player,stack);}}
         else {IronsCompat.cancel(player);wand.cycle(player,stack,action==1?1:-1);}
@@ -60,11 +60,17 @@ public final class SpellEngine {
         if(!spell.available()||!player.isAlive()||player.isSpectator()||ACTIVE.size()>=ArcanaConfig.MAX_ACTIVE.get()||ACTIVE.stream().filter(c->c.owner.equals(player.getUUID())).count()>=ArcanaConfig.PER_PLAYER_LIMIT.get())return false;
         if(COOLDOWNS.getOrDefault(player.getUUID(),Map.of()).getOrDefault(spell.cooldownKey(),0L)>ticks)return false;
         Vec3 start=player.getEyePosition();
+        if(BurstStatus.petrified(player))return false;
+        if(ElementalBursts.handles(spell)&&!ElementalBursts.canStart(player,spell))return false;
         if(!SpellActions.canStart(player,spell))return false;
         return !requiresTarget(spell)||target(player,start,clipLoaded(player.serverLevel(),start,player.getLookAngle(),spell.range,player),0.5)!=null;
     }
     static void bookCharge(ServerPlayer player,Spell spell,double progress,int elapsed){
+        try(var visibilityScope=SpellParticleScope.enter(spell)){
+        if(TacticalAudio.handles(spell)&&elapsed%4==0)SpellLoops.sync(player,spell,true,false,0,progress);
         Vec3 dir=player.getLookAngle().normalize(),eye=player.getEyePosition();
+        if(TacticalAudio.handles(spell)){if(elapsed%4==0){Vec3 focus=clipLoaded(player.serverLevel(),eye,dir,1.7,player);SpellVisuals.send(player.serverLevel(),spell,SpellVisuals.Stage.CHARGE,focus,focus.add(dir),.5+progress);}return;}
+        if(ElementalBursts.handles(spell)){ElementalBursts.charge(player,spell,progress,elapsed);return;}
         if(spell==Spell.ORBITAL_RAY){OrbitalRay.charge(player,progress,elapsed);return;}
         if(GodSpells.handles(spell)){GodSpells.charge(player,spell,progress,elapsed);return;}
         if(CavesCompat.optional(spell)){CavesCompat.charge(player,spell,progress,elapsed);return;}
@@ -96,35 +102,40 @@ public final class SpellEngine {
             double angle=elapsed*.65+i*Math.PI*2/3;Vec3 offset=spell==Spell.SOUL_CANNON?new Vec3(Math.cos(angle)*1.6,Math.sin(angle)*1.1,Math.sin(angle*.7)):SpellParticles.chargeOffset(spell.theme,angle,progress);
             Vec3 pos=center.add(offset),velocity=offset.scale(-.12);
             if(spell.theme==Spell.Theme.SOUL||spell.theme==Spell.Theme.DARK||spell.theme==Spell.Theme.GRAVITY)
-                player.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL,pos.x,pos.y,pos.z,0,velocity.x,velocity.y,velocity.z,1);
+                SpellParticles.send(player.serverLevel(),ParticleTypes.REVERSE_PORTAL,pos.x,pos.y,pos.z,0,velocity.x,velocity.y,velocity.z,1);
             else trail(player.serverLevel(),pos,spell.theme,.025);
         }
         if(spell==Spell.SOUL_CANNON){
             if(elapsed%2==0)SpellParticles.cannonCharge(player.serverLevel(),center,dir,progress,elapsed);
             if(elapsed%8==0)SpellAudio.cannonCharge(player,center,(float)progress);
         }
+
+        }
     }
     private static boolean cast(ServerPlayer player,Spell spell,BookCast book) {
+        try(var visibilityScope=SpellParticleScope.enter(spell)){
+        if(BurstStatus.petrified(player))return false;
+        if(ElementalBursts.handles(spell)&&!ElementalBursts.canStart(player,spell))return false;
         if(!SpellActions.canStart(player,spell))return false;
         if(!spell.available()||!player.isAlive()||player.isSpectator())return false;
         var cooldowns=COOLDOWNS.computeIfAbsent(player.getUUID(),id->new HashMap<>());
         long left=cooldowns.getOrDefault(spell.cooldownKey(),0L)-ticks;
-        if(left>0){message(player,spell.title+": "+String.format(Locale.ROOT,"%.1f",left/20.0)+"s");return false;}
-        if(ACTIVE.size()>=ArcanaConfig.MAX_ACTIVE.get()||ACTIVE.stream().filter(c->c.owner.equals(player.getUUID())).count()>=ArcanaConfig.PER_PLAYER_LIMIT.get()){message(player,"Too many active spells");return false;}
+        if(left>0){message(player,SpellText.text("message.cooldown","%s: %ss",spell.displayName(),SpellText.number(left/20.0)));return false;}
+        if(ACTIVE.size()>=ArcanaConfig.MAX_ACTIVE.get()||ACTIVE.stream().filter(c->c.owner.equals(player.getUUID())).count()>=ArcanaConfig.PER_PLAYER_LIMIT.get()){message(player,SpellText.text("message.too_many_active_spells","Too many active spells"));return false;}
         ServerLevel level=player.serverLevel();
         Vec3 start=player.getEyePosition(), direction=player.getLookAngle().normalize();
         Vec3 aim=clipLoaded(level,start,direction,spell.range,player);
         if(spell==Spell.EXPLOSION&&book!=null&&book.prepared()){
             var locked=ExplosionRitual.locked(player);
-            if(locked==null||!locked.valid(player)){message(player,"Explosion's locked target is no longer reachable");return false;}
+            if(locked==null||!locked.valid(player)){message(player,SpellText.text("message.explosion_s_locked_target_is_no_longer_reachable","Explosion's locked target is no longer reachable"));return false;}
             aim=locked.point();
         }else if(spell==Spell.EXPLOSION){
             var marked=target(player,start,aim,.5);if(marked!=null)aim=marked.getBoundingBox().getCenter();
         }
         LivingEntity target=spell==Spell.EXPLOSION?null:target(player,start,aim,0.5);
-        if(requiresTarget(spell)&&target==null){message(player,"Aim at a living target within range");return false;}
+        if(requiresTarget(spell)&&target==null){message(player,SpellText.text("message.aim_at_a_living_target_within_range","Aim at a living target within range"));return false;}
         Cast cast=new Cast(player,spell,start,direction,aim,target);
-        cast.book=book;
+        cast.book=book;ExpansionSpells.focus(cast);
         boolean timed=true;
         Vec3 side=direction.cross(new Vec3(0,1,0));if(side.lengthSqr()<.01)side=new Vec3(1,0,0);side=side.normalize();
         Vec3 muzzle=clipLoaded(level,start,direction,1.5,player).add(side.scale(.35)).add(0,-.3,0);
@@ -133,14 +144,15 @@ public final class SpellEngine {
             double t=i/8.0,a=t*Math.PI*1.35;
             trail(level,muzzle.add(side.scale(Math.cos(a)*.35)).add(0,Math.sin(a)*.25,0).add(direction.scale(t*.6)),spell.theme,.02);
         }
-        if(spell.theme==Spell.Theme.SOUL)level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,start.x,start.y,start.z,6,0.15,0.15,0.15,0.02);
-        if(!RecordedSpells.handles(spell)&&(book==null||!book.prepared()))SpellAudio.cast(player,spell);
+        if(spell.theme==Spell.Theme.SOUL)SpellParticles.send(level,ParticleTypes.SCULK_CHARGE_POP,start.x,start.y,start.z,6,0.15,0.15,0.15,0.02);
+        if(!ElementalBursts.handles(spell)&&!RecordedSpells.handles(spell)&&(book==null||!book.prepared()))SpellAudio.cast(player,spell);
         SpellVisuals.send(level,spell,SpellVisuals.Stage.CAST,muzzle,muzzle.add(direction),0.65);
 
-        if(SpellActions.handles(spell.kind))timed=SpellActions.begin(cast);else switch(spell.kind){
+        if(ElementalBursts.handles(spell)){if(!ElementalBursts.begin(cast))return false;}
+        else if(SpellActions.handles(spell.kind))timed=SpellActions.begin(cast);else switch(spell.kind){
             case TARGET, CONFUSE, STUN, LAUNCH, PUSH, PULL, SIPHON -> {
                 timed=false;
-                if(target==null){message(player,"Aim at a living target within range");return false;}
+                if(target==null){message(player,SpellText.text("message.aim_at_a_living_target_within_range","Aim at a living target within range"));return false;}
                 if(spell.kind!=Spell.Kind.SIPHON)SpellVisuals.send(level,spell,SpellVisuals.Stage.LINK,start,target.getBoundingBox().getCenter(),1);
                 if(spell.kind==Spell.Kind.CONFUSE||spell.kind==Spell.Kind.STUN)SpellVisuals.send(level,spell,SpellVisuals.Stage.AREA,target.getBoundingBox().getCenter(),target.getBoundingBox().getCenter(),0.9);
                 hit(cast,target,target.position(),true);
@@ -154,7 +166,7 @@ public final class SpellEngine {
             case CHAIN -> {timed=false;chain(cast,target);}
             case HEAL -> {timed=false;sanctuary(cast);}
             case FROSTFRONT,FANGS -> {
-                cast.pos=player.position().add(0,.2,0);
+                cast.pos=spell.kind==Spell.Kind.FROSTFRONT?BeamRitual.origin(player):player.position().add(0,.2,0);
                 cast.travel=new Vec3(direction.x,0,direction.z).normalize();
                 if(cast.travel.lengthSqr()<.01)cast.travel=Vec3.directionFromRotation(0,player.getYRot());
                 cast.duration=24;
@@ -187,18 +199,20 @@ public final class SpellEngine {
         if(timed)ACTIVE.add(cast);
         int cooldown=book!=null?book.cooldown():Math.max(1,(int)Math.ceil(spell.cooldown*ArcanaConfig.COOLDOWNS.get()));
         // Iron's owns individual spell cooldowns; keep only cross-spell recovery groups here.
-        if(book==null||!spell.cooldownKey().equals(spell.name()))cooldowns.put(spell.cooldownKey(),ticks+cooldown);
-        message(player,spell.title);return true;
+        if(spell!=Spell.RHO_AIAS&&(book==null||!spell.cooldownKey().equals(spell.name())))cooldowns.put(spell.cooldownKey(),ticks+cooldown);
+        message(player,spell.displayName());return true;
+
+        }
     }
     private static boolean requiresTarget(Spell spell){return switch(spell.kind){case TARGET,CONFUSE,STUN,CAPTURE,LAUNCH,PUSH,PULL,CHOKE,CHAIN,SEEKER,SIPHON,MARK,SUSPEND,TETHER,EXECUTE,EXILE->true;default->false;};}
-    private static void cleanup(Cast c){SpellLoops.stop(c.caster,c.spell,true);if(c.spell==Spell.TREMORZILLA_BREATH||c.spell==Spell.TREMORZILLA_CATACLYSM)SpellAudio.world(c.level,c.pos,"alexscaves:tremorzilla_beam_end",.8f,1);GodSpells.cleanup(c);OrbitalRay.cleanup(c);VoidDomain.cleanup(c);BossesRiseCompat.cleanup(c);AdvancedSpells.cleanup(c);SpellCentrepieces.cleanup(c);SpecialSpells.cleanup(c);}
+    private static void cleanup(Cast c){ElementalBursts.cleanup(c);RhoAias.cleanup(c);ExpansionSpells.cleanup(c);SpellLoops.stop(c.caster,c.spell,true);if(c.spell==Spell.TREMORZILLA_BREATH||c.spell==Spell.TREMORZILLA_CATACLYSM)SpellAudio.world(c.level,c.pos,"alexscaves:tremorzilla_beam_end",.8f,1);GodSpells.cleanup(c);OrbitalRay.cleanup(c);VoidDomain.cleanup(c);BossesRiseCompat.cleanup(c);AdvancedSpells.cleanup(c);SpellCentrepieces.cleanup(c);SpecialSpells.cleanup(c);}
     public static void tick(){
-        ticks++;visualPoints=0;SpellVisuals.tick();
+        ticks++;BurstStatus.tick();visualPoints=0;SpellVisuals.tick();
         VoidExile.tick(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
         for(Iterator<Cast> it=ACTIVE.iterator();it.hasNext();){Cast c=it.next();
             ServerPlayer owner=c.level.getServer().getPlayerList().getPlayer(c.owner);
             // Fake players are only allowed through the explicitly gated integration fixture.
-            if(owner==null&&IntegrationChecks.enabled())owner=c.testOwner;
+            if(owner==null&&(IntegrationChecks.enabled()||Boolean.getBoolean("resonant_arcana.burstChecks")))owner=c.testOwner;
             if(owner==null||!owner.isAlive()||owner.isSpectator()||owner.serverLevel()!=c.level||c.age++>=c.duration||!c.level.hasChunkAt(BlockPos.containing(c.pos))){cleanup(c);it.remove();continue;}
             c.caster=owner;
             if(!advance(c)){cleanup(c);it.remove();}
@@ -210,8 +224,10 @@ public final class SpellEngine {
         }
     }
     private static boolean advance(Cast c){
+        try(var visibilityScope=SpellParticleScope.enter(c.spell)){
         // Sustained cues are bounded to one per cast per second.
-        if(!GodSpells.handles(c.spell)&&!CavesCompat.optional(c.spell)&&!RecordedSpells.handles(c.spell)&&!BossesRiseCompat.optional(c.spell)&&c.spell.kind!=Spell.Kind.WARCRY&&c.spell.kind!=Spell.Kind.CANNON&&c.spell.kind!=Spell.Kind.DOOM&&c.spell.kind!=Spell.Kind.CATACLYSM&&c.age%20==1)SpellAudio.world(c.level,c.pos,SpellAudio.sustainId(c.spell),0.55f,1.0f);
+        if(!TacticalAudio.handles(c.spell)&&!GodSpells.handles(c.spell)&&!CavesCompat.optional(c.spell)&&!RecordedSpells.handles(c.spell)&&!BossesRiseCompat.optional(c.spell)&&c.spell.kind!=Spell.Kind.WARCRY&&c.spell.kind!=Spell.Kind.CANNON&&c.spell.kind!=Spell.Kind.DOOM&&c.spell.kind!=Spell.Kind.CATACLYSM&&c.age%20==1)SpellAudio.world(c.level,c.pos,SpellAudio.sustainId(c.spell),0.55f,1.0f);
+        if(ElementalBursts.handles(c.spell))return ElementalBursts.tick(c);
         if(SpellActions.handles(c.spell.kind))return SpellActions.tick(c);
         switch(c.spell.kind){
             case DOOM -> {
@@ -224,7 +240,7 @@ public final class SpellEngine {
                     if(c.age>=40&&pull.length()<1.8)hit(c,victim,c.pos,true);
                 }
                 if(c.age==90){
-                    RitualAudio.blast(c);
+                    // Original native collapse is owned by impactFeedback below.
                     area(c,c.pos,c.spell.radius,true);
                     SpellVisuals.send(c.level,c.spell,SpellVisuals.Stage.IMPACT,c.pos.add(0,5,0),c.pos.add(0,5,0),12);
                     impactFeedback(c,c.pos);return false;
@@ -293,6 +309,7 @@ public final class SpellEngine {
                 area(c,c.pos,c.spell.radius,true);burst(c,c.pos);return false;
             }
             case BOLT,COMET,WAVE,SEEKER -> {
+                ExpansionSpells.route(c);
                 if(c.spell.kind==Spell.Kind.SEEKER){
                     if(c.target==null||!c.target.isAlive()||c.target.level()!=c.level||!allowed(c.caster,c.target))return false;
                     Vec3 desired=c.target.getBoundingBox().getCenter().subtract(c.pos).normalize();
@@ -419,7 +436,7 @@ public final class SpellEngine {
                         hit(c,victim,c.pos,true);Vec3 push=delta.normalize().scale(.8);victim.push(push.x,.2,push.z);victim.hurtMarked=true;
                     }
                 }
-                c.level.sendParticles(ParticleTypes.SONIC_BOOM,front.x,front.y,front.z,1,0,0,0,0);
+                SpellParticles.send(c.level,ParticleTypes.SONIC_BOOM,front.x,front.y,front.z,1,0,0,0,0);
                 if(radius>=c.spell.range){SpellVisuals.send(c.level,c.spell,SpellVisuals.Stage.IMPACT,front,front.add(c.travel),5);return false;}
             }
 
@@ -447,6 +464,8 @@ public final class SpellEngine {
             default -> {return false;}
         }
         return true;
+
+        }
     }
     /** Charge follows the caster; the released projectile keeps its direction. */
     private static boolean cannon(Cast c){
@@ -468,14 +487,14 @@ public final class SpellEngine {
                     double angle=c.age*0.57+i*Math.PI/2,r=2.8-progress*1.2;
                     Vec3 offset=new Vec3(Math.cos(angle)*r,Math.sin(angle*1.7)*r*0.65,Math.sin(angle)*r);
                     Vec3 p=c.pos.add(offset),v=offset.scale(-0.12);
-                    c.level.sendParticles(ParticleTypes.REVERSE_PORTAL,p.x,p.y,p.z,0,v.x,v.y,v.z,1);
+                    SpellParticles.send(c.level,ParticleTypes.REVERSE_PORTAL,p.x,p.y,p.z,0,v.x,v.y,v.z,1);
                     if(i==0)trail(c.level,p,c.spell.theme,0.025);
                 }
                 if(c.age%8==0)SpellAudio.cannonCharge(c.caster,c.pos,(float)progress);
                 return true;
             }
             SpellAudio.cannon(c.caster,c.pos,"release");
-            c.level.sendParticles(ParticleTypes.SONIC_BOOM,c.pos.x,c.pos.y,c.pos.z,1,0,0,0,0);
+            SpellParticles.send(c.level,ParticleTypes.SONIC_BOOM,c.pos.x,c.pos.y,c.pos.z,1,0,0,0,0);
         }
         Vec3 start=c.pos;
         Vec3 end=clipLoaded(c.level,start,c.travel,Math.min(2,c.spell.range-c.distance),c.caster);
@@ -490,7 +509,7 @@ public final class SpellEngine {
         for(int i=0;i<3;i++){
             Vec3 p=start.lerp(end,i/3.0);trail(c.level,p,c.spell.theme,0.18);
         }
-        c.level.sendParticles(ParticleTypes.SONIC_BOOM,end.x,end.y,end.z,1,0,0,0,0);
+        SpellParticles.send(c.level,ParticleTypes.SONIC_BOOM,end.x,end.y,end.z,1,0,0,0,0);
         if(blocked||victim!=null||c.distance>=c.spell.range-0.01){
             // An impact just outside the surface keeps sight checks on the projectile's side of a wall.
             Vec3 impact=end.subtract(c.travel.scale(0.05));
@@ -499,9 +518,9 @@ public final class SpellEngine {
             SpellVisuals.send(c.level,c.spell,SpellVisuals.Stage.IMPACT,impact,impact,6.5);
             cannonSparks(c,impact,3.2f);
             for(int i=0;i<3;i++)ring(c.level,impact.add(0,i*0.45,0),2+i*1.6,c.spell.theme,i);
-            c.level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,impact.x,impact.y,impact.z,48,1.8,1.8,1.8,0.1);
-            c.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.AMETHYST_BLOCK.defaultBlockState()),impact.x,impact.y,impact.z,48,1.3,1.3,1.3,0.3);
-            c.level.sendParticles(new ShriekParticleOption(0),impact.x,impact.y,impact.z,1,0,0,0,0);
+            SpellParticles.send(c.level,ParticleTypes.SCULK_CHARGE_POP,impact.x,impact.y,impact.z,48,1.8,1.8,1.8,0.1);
+            SpellParticles.send(c.level,new BlockParticleOption(ParticleTypes.BLOCK,Blocks.AMETHYST_BLOCK.defaultBlockState()),impact.x,impact.y,impact.z,48,1.3,1.3,1.3,0.3);
+            SpellParticles.send(c.level,new ShriekParticleOption(0),impact.x,impact.y,impact.z,1,0,0,0,0);
             SpellAudio.cannon(c.caster,impact,"impact");c.impactAge=c.age;
         }else if(c.distance+0.001>=c.nextBurst){
             SpellVisuals.send(c.level,c.spell,SpellVisuals.Stage.TRAIL_BURST,end,end,1.5);
@@ -575,6 +594,7 @@ public final class SpellEngine {
     }
     static boolean visible(Cast c,Vec3 start,Vec3 end){return c.level.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,c.caster)).getType()==HitResult.Type.MISS;}
     static void hit(Cast c,LivingEntity victim,Vec3 from,boolean once){
+        try(var visibilityScope=SpellParticleScope.enter(c.spell)){
         if(!allowed(c.caster,victim)||(once&&!c.hit.add(victim.getUUID())))return;
         if(c.spell.damage>0){
             float before=victim.getHealth();
@@ -609,6 +629,8 @@ public final class SpellEngine {
             case SWEEP,CANNON,COMET,PULSE,BURST,TWISTER,SMITE->{Vec3 delta=victim.position().subtract(from).multiply(1,0,1).normalize().scale(0.65);victim.push(delta.x,0.3,delta.z);victim.hurtMarked=true;}
             default->{}
         }
+
+        }
     }
     static void effect(LivingEntity e,net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,int ticks,int amp){e.addEffect(new MobEffectInstance(effect,ticks,amp));}
     public static void switchEffect(ServerPlayer player,Spell.Theme theme){
@@ -619,16 +641,16 @@ public final class SpellEngine {
         if(visualPoints++>=ArcanaConfig.VISUAL_BUDGET.get())return;
         int color=theme.color;Vector3f rgb=new Vector3f(((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f);
         if(theme==Spell.Theme.BLOOD){
-            level.sendParticles(new DustColorTransitionOptions(rgb,new Vector3f(0.19f,0.005f,0.025f),1.25f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
+            SpellParticles.send(level,new DustColorTransitionOptions(rgb,new Vector3f(0.19f,0.005f,0.025f),1.25f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
             // Real blood droplets from Iron's, rather than redstone block debris.
-            level.sendParticles(SpellParticles.particle(Spell.Theme.BLOOD),pos.x,pos.y,pos.z,1,spread,spread,spread,0.015);
+            SpellParticles.send(level,SpellParticles.particle(Spell.Theme.BLOOD),pos.x,pos.y,pos.z,1,spread,spread,spread,0.015);
         } else if(theme==Spell.Theme.SOUL){
-            level.sendParticles(new DustColorTransitionOptions(rgb,new Vector3f(0.025f,0.12f,0.17f),1.15f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
-            level.sendParticles(ParticleTypes.SCULK_SOUL,pos.x,pos.y,pos.z,1,spread,spread,spread,0.012);
+            SpellParticles.send(level,new DustColorTransitionOptions(rgb,new Vector3f(0.025f,0.12f,0.17f),1.15f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
+            SpellParticles.send(level,ParticleTypes.SCULK_SOUL,pos.x,pos.y,pos.z,1,spread,spread,spread,0.012);
         } else {
-            level.sendParticles(new DustParticleOptions(rgb,1.1f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
+            SpellParticles.send(level,new DustParticleOptions(rgb,1.1f),pos.x,pos.y,pos.z,ArcanaConfig.PARTICLES.get(),spread,spread,spread,0);
             var accent=switch(theme){case FIRE->ParticleTypes.FLAME;case DARK->ParticleTypes.SOUL;case GRAVITY->ParticleTypes.REVERSE_PORTAL;case POISON->ParticleTypes.SPORE_BLOSSOM_AIR;case THUNDER->ParticleTypes.ELECTRIC_SPARK;default->ParticleTypes.ENCHANT;};
-            level.sendParticles(accent,pos.x,pos.y,pos.z,1,spread,spread,spread,0.005);
+            SpellParticles.send(level,accent,pos.x,pos.y,pos.z,1,spread,spread,spread,0.005);
         }
     }
 
@@ -645,21 +667,24 @@ public final class SpellEngine {
         // One layered hit per cast every eight ticks, including area and chain attacks.
         if(ticks-c.lastImpactTick<8)return;
         if(c.spell.kind!=Spell.Kind.METEOR&&c.spell.kind!=Spell.Kind.RAIL&&c.spell.kind!=Spell.Kind.COLLAPSE&&c.spell.kind!=Spell.Kind.DOOM)SpellVisuals.send(c.level,c.spell,SpellVisuals.Stage.HIT,pos,pos,0.65);
-        c.lastImpactTick=ticks;SpellAudio.impact(c.caster,pos,c.spell);
+        c.lastImpactTick=ticks;if(!GodSpells.handles(c.spell))SpellAudio.impact(c.caster,pos,c.spell);
     }
     static void burst(Cast c,Vec3 pos){
+        try(var visibilityScope=SpellParticleScope.enter(c.spell)){
         ServerLevel level=c.level;Spell.Theme theme=c.spell.theme;
         SpellVisuals.send(level,c.spell,SpellVisuals.Stage.IMPACT,pos,pos,Math.clamp(c.spell.radius,1.2,5));
         if(theme==Spell.Theme.SOUL)PacketDistributor.sendToPlayersNear(level,null,pos.x,pos.y,pos.z,64,new WandNetwork.Burst(pos.x,pos.y,pos.z,theme.color));
         for(int i=0;i<12;i++){double a=i*Math.PI/6;trail(level,pos.add(Math.cos(a)*0.4,0.25,Math.sin(a)*0.4),theme,0.12);}
         if(theme==Spell.Theme.SOUL)ring(level,pos,1.25,theme,0);
-        if(theme==Spell.Theme.BLOOD)level.sendParticles(SpellParticles.particle(Spell.Theme.BLOOD),pos.x,pos.y,pos.z,24,0.3,0.3,0.3,0.18);
+        if(theme==Spell.Theme.BLOOD)SpellParticles.send(level,SpellParticles.particle(Spell.Theme.BLOOD),pos.x,pos.y,pos.z,24,0.3,0.3,0.3,0.18);
         if(theme==Spell.Theme.SOUL){
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.AMETHYST_BLOCK.defaultBlockState()),pos.x,pos.y,pos.z,20,0.25,0.25,0.25,0.15);
-            level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,pos.x,pos.y,pos.z,8,0.3,0.3,0.3,0.025);
-            level.sendParticles(new ShriekParticleOption(0),pos.x,pos.y,pos.z,1,0,0,0,0);
+            SpellParticles.send(level,new BlockParticleOption(ParticleTypes.BLOCK,Blocks.AMETHYST_BLOCK.defaultBlockState()),pos.x,pos.y,pos.z,20,0.25,0.25,0.25,0.15);
+            SpellParticles.send(level,ParticleTypes.SCULK_CHARGE_POP,pos.x,pos.y,pos.z,8,0.3,0.3,0.3,0.025);
+            SpellParticles.send(level,new ShriekParticleOption(0),pos.x,pos.y,pos.z,1,0,0,0,0);
         }
         impactFeedback(c,pos);
+
+        }
     }
 
     private static void lightning(Cast c,Vec3 pos){
@@ -685,7 +710,7 @@ public final class SpellEngine {
             victim=next;
         }
     }
-    private static void message(ServerPlayer player,String text){player.displayClientMessage(Component.literal(text),true);}
+    private static void message(ServerPlayer player,Component text){player.displayClientMessage(text,true);}
     private static final class VolleyBolt {
         Vec3 pos;final Vec3 dir;double distance;
         VolleyBolt(Vec3 pos,Vec3 dir){this.pos=pos;this.dir=dir;}
@@ -696,7 +721,8 @@ public final class SpellEngine {
         final List<Entity> centrepieces=new ArrayList<>();
         final List<Entity> bossVisuals=new ArrayList<>();final List<Vec3> eruptionPoints=new ArrayList<>();
         final List<java.util.UUID> taunted=new ArrayList<>();float weaponBonus,drained;
-        AdvancedSpells.State advanced;GodSpells.State god;
+        ElementalBursts.State burst;
+        AdvancedSpells.State advanced;GodSpells.State god;AngelScream.State scream;ExpansionSpells.State expansion;ExpansionSpells.PrismRoute prism;
         BossesRiseCompat.State bossState;CavesSpells.State cave;
         BookCast book;final ServerPlayer testOwner;ServerPlayer caster;Vec3 pos,anchor,travel;int age,duration,impactAge;double distance,nextBurst=4;long lastImpactTick=-1000;
         Cast(ServerPlayer player,Spell spell,Vec3 start,Vec3 dir,Vec3 aim,LivingEntity target){

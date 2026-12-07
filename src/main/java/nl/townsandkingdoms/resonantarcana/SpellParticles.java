@@ -14,10 +14,21 @@ final class SpellParticles {
     private static int remaining;
     private static long frame;
     private SpellParticles() {}
+    static void send(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        var packet = new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(particle, false, x, y, z, (float)dx, (float)dy, (float)dz, (float)speed, count);
+        var message = new WandNetwork.Particles(packet, SpellParticleScope.currentId());
+        Vec3 center = new Vec3(x,y,z);
+        for (var player : level.players()) if (player.blockPosition().closerToCenterThan(center,32))
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,message);
+    }
+    // Existing callers remain compatible; exact source identity is carried by the scope.
+    static void send(ServerLevel level, boolean lightning, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        send(level,particle,x,y,z,count,dx,dy,dz,speed);
+    }
     static void tick(){remaining=ArcanaConfig.NATIVE_BUDGET.get();frame++;}
     static void point(ServerLevel level,ParticleOptions particle,Vec3 pos,Vec3 velocity){
         if(remaining<=0)return;remaining--;
-        level.sendParticles(particle,pos.x,pos.y,pos.z,0,velocity.x,velocity.y,velocity.z,1);
+        send(level,particle,pos.x,pos.y,pos.z,0,velocity.x,velocity.y,velocity.z,1);
     }
     static void cannonCharge(ServerLevel level,Vec3 center,Vec3 direction,double progress,int age){
         Vec3 side=direction.cross(new Vec3(0,1,0));if(side.lengthSqr()<.01)side=new Vec3(1,0,0);side=side.normalize();
@@ -60,6 +71,7 @@ final class SpellParticles {
         case MAGIC -> ParticleRegistry.WISP_PARTICLE.get();
     };}
     static void emit(ServerLevel level,Spell spell,SpellVisuals.Stage stage,Vec3 pos,Vec3 end,double size){
+        try(var visibilityScope=SpellParticleScope.enter(spell)){
         // Soul Cannon retains its existing sequence. All particle work has a global per-tick cap.
         if(GodSpells.handles(spell)||spell==Spell.ARCANE_DEVASTATOR||CavesCompat.optional(spell)||spell==Spell.VOID_DOMAIN||spell==Spell.VOID_EXILE||spell==Spell.DOOM_BEAM||spell==Spell.DOOM||spell.kind==Spell.Kind.CATACLYSM||spell==Spell.SOUL_CANNON||remaining<=0)return;
         boolean impact=stage==SpellVisuals.Stage.IMPACT;
@@ -86,18 +98,20 @@ final class SpellParticles {
                 default -> throw new IllegalStateException();
             }
             if(spell.kind==Spell.Kind.RAIN&&stage==SpellVisuals.Stage.AREA){p=pos.add(Math.cos(a)*size*.8,3+t,Math.sin(a)*size*.8);v=new Vec3(0,-.3,0);}
-            level.sendParticles(particle(spell.theme),p.x,p.y,p.z,0,v.x,v.y,v.z,1);
+            send(level,particle(spell.theme),p.x,p.y,p.z,0,v.x,v.y,v.z,1);
         }
         if(impact&&remaining>0){
             remaining--;
             int c=spell.theme.color;
             var rgb=new Vector3f(((c>>16)&255)/255f,((c>>8)&255)/255f,(c&255)/255f);
             if(spell.theme==Spell.Theme.FIRE||spell.theme==Spell.Theme.THUNDER)
-                level.sendParticles(new BlastwaveParticleOptions(rgb,(float)Math.min(12,size*2)),pos.x,pos.y,pos.z,1,0,0,0,0);
+                send(level,new BlastwaveParticleOptions(rgb,(float)Math.min(12,size*2)),pos.x,pos.y,pos.z,1,0,0,0,0);
             if(spell.theme==Spell.Theme.BLOOD)
-                level.sendParticles(ParticleRegistry.BLOOD_GROUND_PARTICLE.get(),pos.x,pos.y-.3,pos.z,1,0,0,0,0);
+                send(level,ParticleRegistry.BLOOD_GROUND_PARTICLE.get(),pos.x,pos.y-.3,pos.z,1,0,0,0,0);
             if(spell.theme==Spell.Theme.GRAVITY)
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL,pos.x,pos.y,pos.z,12,.8,.8,.8,.08);
+                send(level,ParticleTypes.REVERSE_PORTAL,pos.x,pos.y,pos.z,12,.8,.8,.8,.08);
+        }
+
         }
     }
 }

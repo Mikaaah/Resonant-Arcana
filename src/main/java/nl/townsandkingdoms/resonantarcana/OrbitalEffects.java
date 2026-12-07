@@ -37,9 +37,13 @@ final class OrbitalEffects {
         state.previous=state.stage==stage?position(state,l.getGameTime()):p;state.point=p;state.target=end;state.size=msg.size();state.stage=stage;state.updated=l.getGameTime();state.expires=l.getGameTime()+9;
     }
     // Used for archive previews as well as the owned live-cast payload.
-    static void visual(ClientLevel l,SpellVisuals.Stage stage,Vec3 p,Vec3 end,double size){if(stage==SpellVisuals.Stage.IMPACT)cloud(l,p,0,false);}
+    static void visual(ClientLevel l,SpellVisuals.Stage stage,Vec3 p,Vec3 end,double size){
+        try (var visibilityScope = FirstPersonEffects.scope(Spell.ORBITAL_RAY)) {if(stage==SpellVisuals.Stage.IMPACT)cloud(l,p,0,false);
+        }
+    }
     private static Vec3 position(State state,double now){return state.previous.lerp(state.point,Math.clamp((now-state.updated)/2,0,1));}
     static void tick(){
+        try (var visibilityScope = FirstPersonEffects.scope(Spell.ORBITAL_RAY)) {
         var l=Minecraft.getInstance().level;if(l!=world){CASTS.clear();world=l;}if(l==null||Minecraft.getInstance().isPaused())return;
         var it=CASTS.entrySet().iterator();while(it.hasNext()){
             var entry=it.next();var s=entry.getValue();var owner=l.getEntity(entry.getKey());long now=l.getGameTime();
@@ -59,6 +63,8 @@ final class OrbitalEffects {
             if(s.stage==SpellVisuals.Stage.STRIKE&&now%2==0){
                 Vec3 axis=s.target.subtract(s.point).normalize();for(int i=0;i<90;i++){double t=i/89.0,a=now*.3+t*34;Vec3 q=s.point.lerp(s.target,t).add(Math.cos(a)*1.3,0,Math.sin(a)*1.3);mote(l,q,axis.scale(.3),i,9);if(i%15==0)NativeSpellEffects.point(l,ParticleTypes.SCULK_SOUL,q,axis.scale(.08),18,false);}
             }
+        }
+
         }
     }
     private static void mote(ClientLevel l,Vec3 p,Vec3 v,int i,int life){NativeSpellEffects.tinted(l,i%3==0?ParticleRegistry.ELECTRICITY_PARTICLE.get():ParticleRegistry.WISP_PARTICLE.get(),p,v,life,i%2==0?0x2aabc9:0xb34dff,.8f);}
@@ -86,10 +92,10 @@ final class OrbitalEffects {
                 sphere(v,pose.last().pose(),s.size*.75,185,60,255,145);sphere(v,pose.last().pose(),s.size*.5,195,105,255,235);sphere(v,pose.last().pose(),s.size*.28,228,180,255,255);buffers.endBatch(type);
             }else if(s.stage==SpellVisuals.Stage.STRIKE){
                 Vec3 delta=s.target.subtract(s.point);float length=(float)delta.length();if(length<.01)continue;var pose=new PoseStack();Vec3 p=s.point.subtract(camera);pose.translate(p.x,p.y,p.z);pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0,0,1),delta.normalize().toVector3f()));
-                var type=RenderType.entityTranslucent(SpellRenderingHelper.BEACON);var v=buffers.getBuffer(type);float scroll=-(float)now*.1f;
-                SpellRenderingHelper.drawHull(Vec3.ZERO,new Vec3(0,0,length),.4f,.65f,pose.last(),v,215,150,255,255,scroll,scroll+length/5);
-                SpellRenderingHelper.drawHull(Vec3.ZERO,new Vec3(0,0,length),.75f,1.2f,pose.last(),v,155,65,240,190,-scroll,-scroll+length/6);
-                SpellRenderingHelper.drawHull(Vec3.ZERO,new Vec3(0,0,length),1.2f,2,pose.last(),v,170,60,255,125,scroll*.7f,scroll*.7f+length/7);buffers.endBatch(type);
+                var type=RenderType.entityTranslucentCull(SpellRenderingHelper.BEACON);var v=buffers.getBuffer(type);float scroll=-(float)now*.1f;
+                BeamRenderer.square(pose,v,.65f,0,length,215,150,255,255,scroll,1f/5);
+                BeamRenderer.square(pose,v,1.2f,0,length,155,65,240,190,-scroll,1f/6);
+                BeamRenderer.square(pose,v,2,0,length,170,60,255,125,scroll*.7f,1f/7);buffers.endBatch(type);
             }
         }
     }

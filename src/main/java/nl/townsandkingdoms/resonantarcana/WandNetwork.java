@@ -9,6 +9,20 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class WandNetwork {
     private WandNetwork() {}
+    /** Spell identity allows each client to choose its own visibility policy. */
+    public record Particles(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particle, int spell) implements CustomPacketPayload {
+        public Particles(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particle, boolean lightning) { this(particle, lightning ? Spell.LIGHTNING.ordinal() : -1); }
+        public boolean lightning() { return spell >= 0 && spell < Spell.values().length && Spell.values()[spell].theme == Spell.Theme.THUNDER; }
+        public static final Type<Particles> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ResonantArcana.ID,"particles"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Particles> CODEC=StreamCodec.of((b,m)->{
+            net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.STREAM_CODEC.encode(b,m.particle());b.writeVarInt(m.spell());
+        },b->new Particles(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.STREAM_CODEC.decode(b),b.readVarInt()));
+        @Override public Type<Particles> type(){return TYPE;}
+        boolean valid(){return spell>=-1&&spell<Spell.values().length&&particle!=null&&particle.getCount()>=0&&particle.getCount()<=1024
+            &&Double.isFinite(particle.getX())&&Double.isFinite(particle.getY())&&Double.isFinite(particle.getZ())
+            &&Math.abs(particle.getX())<=30_000_000&&Math.abs(particle.getY())<=30_000_000&&Math.abs(particle.getZ())<=30_000_000
+            &&Float.isFinite(particle.getXDist())&&Float.isFinite(particle.getYDist())&&Float.isFinite(particle.getZDist())&&Float.isFinite(particle.getMaxSpeed());}
+    }
     public record Action(int action) implements CustomPacketPayload {
         public static final Type<Action> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ResonantArcana.ID,"action"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Action> CODEC=StreamCodec.of((buf,msg)->buf.writeVarInt(msg.action),buf->new Action(buf.readVarInt()));
@@ -40,6 +54,12 @@ public final class WandNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf,OrbitalFocus> CODEC=StreamCodec.of((b,m)->{b.writeVarInt(m.caster);Visual.CODEC.encode(b,m.visual);},b->new OrbitalFocus(b.readVarInt(),Visual.CODEC.decode(b)));
         @Override public Type<OrbitalFocus> type(){return TYPE;}
         boolean valid(){return caster>=0&&visual!=null&&visual.valid()&&visual.spell()==Spell.ORBITAL_RAY.ordinal();}
+    }
+    public record RhoFocus(int caster,float layers,Visual visual) implements CustomPacketPayload {
+        public static final Type<RhoFocus> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ResonantArcana.ID,"rho_aias_focus"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,RhoFocus> CODEC=StreamCodec.of((b,m)->{b.writeVarInt(m.caster);b.writeFloat(m.layers);Visual.CODEC.encode(b,m.visual);},b->new RhoFocus(b.readVarInt(),b.readFloat(),Visual.CODEC.decode(b)));
+        @Override public Type<RhoFocus> type(){return TYPE;}
+        boolean valid(){return caster>=0&&Float.isFinite(layers)&&layers>=0&&layers<=3&&visual!=null&&visual.valid()&&visual.spell()==Spell.RHO_AIAS.ordinal()&&new net.minecraft.world.phys.Vec3(visual.x(),visual.y(),visual.z()).distanceToSqr(new net.minecraft.world.phys.Vec3(visual.endX(),visual.endY(),visual.endZ()))>.8&&new net.minecraft.world.phys.Vec3(visual.x(),visual.y(),visual.z()).distanceToSqr(new net.minecraft.world.phys.Vec3(visual.endX(),visual.endY(),visual.endZ()))<1.2;}
     }
     public record Select(ResourceLocation wand,int slot) implements CustomPacketPayload {
         public static final Type<Select> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ResonantArcana.ID,"select"));
@@ -74,7 +94,9 @@ public final class WandNetwork {
             &&net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).equals(message.wand))SpellEngine.action(player,message.slot+3);
     }
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r=e.registrar("22");
+        var r=e.registrar("34");
+        r.playToClient(Particles.TYPE,Particles.CODEC,(msg,ctx)->ctx.enqueueWork(()->FirstPersonEffects.handle(msg)));
+        r.playToClient(RhoFocus.TYPE,RhoFocus.CODEC,(msg,ctx)->ctx.enqueueWork(()->RhoAiasEffects.handle(msg)));
         r.playToClient(OrbitalFocus.TYPE,OrbitalFocus.CODEC,(msg,ctx)->ctx.enqueueWork(()->OrbitalEffects.handle(msg)));
         r.playToClient(Loop.TYPE,Loop.CODEC,(msg,ctx)->ctx.enqueueWork(()->SpellLoopAudio.handle(msg)));
         r.playToClient(BeamFocus.TYPE,BeamFocus.CODEC,(msg,ctx)->ctx.enqueueWork(()->DoomBeamEffects.track(msg)));
@@ -85,7 +107,7 @@ public final class WandNetwork {
         r.playToServer(Select.TYPE,Select.CODEC,(msg,ctx)->ctx.enqueueWork(()->{
             if(ctx.player() instanceof ServerPlayer p)select(p,msg);
         }));
-        r.playToClient(Visual.TYPE,Visual.CODEC,(msg,ctx)->ctx.enqueueWork(()->{NativeSpellEffects.visual(msg);AaaEffects.visual(msg);}));
+        r.playToClient(Visual.TYPE,Visual.CODEC,(msg,ctx)->ctx.enqueueWork(()->{if(msg.valid()&&ElementalBursts.handles(Spell.values()[msg.spell()]))BurstClientEffects.visual(msg);else {NativeSpellEffects.visual(msg);AaaEffects.visual(msg);}}));
         r.playToClient(Burst.TYPE,Burst.CODEC,(msg,ctx)->ctx.enqueueWork(()->WandClient.burst(msg)));
     }
 }

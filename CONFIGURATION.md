@@ -1,12 +1,27 @@
 # Configuration
 
+## First-person spell visibility (1.1.4)
+
+`config/resonantarcana-spell-visibility.toml` is separate from the general client settings. It contains all 228 spell IDs, including optional content. Each entry is a boolean:
+
+| Value | Behavior |
+| --- | --- |
+| `true` | Clear the spell’s nearby particles from the first-person crosshair/camera. |
+| `false` | Keep the full particle presentation. |
+
+Open **Mods → Resonant Arcana → Config → First-person view**. Search by display name or registry name, toggle a spell, or reset defaults. Changes save and apply immediately, including to already tracked particles. Distant effects and third-person particles stay visible. Damage, collision and targeting are unchanged.
+
+Lightning spells default to `true`; other spells default to `false`. The old general `clearFirstPersonAim` key is obsolete and does not override these preferences. Each player’s settings stay local; update both client and server to 1.1.4 because particle packets now carry spell identity.
+
+For manual file changes, edit while the game is closed. A complete default file is included in [the source repository](https://github.com/Mikaaah/Resonant-Arcana/blob/main/examples/resonantarcana-spell-visibility.toml).
+
 Resonant Arcana separates authoritative server rules from local client preferences. Files are generated on first launch.
 
 - **Server:** `<world>/serverconfig/resonantarcana-server.toml`. These values synchronize to joining clients. On a dedicated server, `<world>` is the configured level folder.
 - **New-world defaults:** copy the server file to `defaultconfigs/resonantarcana-server.toml` before creating a world. This does not overwrite existing worlds.
 - **Client:** `config/resonantarcana-client.toml`. Each player controls their own display, mouse input and native particle density.
 
-Stop the game or server before editing. Restart after changes. Existing configuration files retain their settings.
+Stop the game or server before editing general config files manually. The per-spell visibility screen saves and applies changes immediately. Existing configuration files retain their settings.
 
 ## Server settings
 

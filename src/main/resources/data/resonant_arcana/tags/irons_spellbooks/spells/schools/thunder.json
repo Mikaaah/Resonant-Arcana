@@ -32,6 +32,12 @@
     {
       "id": "resonant_arcana:planetary_polarity",
       "required": false
-    }
+    },
+    "resonant_arcana:storm_rail",
+    {
+      "id": "resonant_arcana:lodestone_snare",
+      "required": false
+    },
+    "resonant_arcana:musou_shinsetsu"
   ]
 }

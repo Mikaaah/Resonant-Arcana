@@ -79,94 +79,76 @@
     ],
     "subtitle": "subtitles.resonant_arcana.explosion_blast"
   },
-  "ritual_arcane": {
+  "angel_scream_voice": {
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_arcane",
+        "name": "resonant_arcana:angel_scream_voice",
         "preload": true
       }
     ],
-    "subtitle": "subtitles.resonant_arcana.ritual_arcane"
+    "subtitle": "subtitles.resonant_arcana.angel_scream_voice"
   },
-  "ritual_fire": {
+  "planet_charge": {
+    "subtitle": "subtitles.resonant_arcana.planet_charge",
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_fire",
-        "preload": true
+        "name": "resonant_arcana:bursts/planet_charge",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.ritual_fire"
+    ]
   },
-  "ritual_ice": {
+  "planet_descent": {
+    "subtitle": "subtitles.resonant_arcana.planet_descent",
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_ice",
-        "preload": true
+        "name": "resonant_arcana:bursts/planet_descent",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.ritual_ice"
+    ]
   },
-  "ritual_nature": {
+  "planet_impact": {
+    "subtitle": "subtitles.resonant_arcana.planet_impact",
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_nature",
-        "preload": true
+        "name": "resonant_arcana:bursts/planet_impact",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.ritual_nature"
+    ]
   },
-  "ritual_abyss": {
+  "fortune_burst": {
+    "subtitle": "subtitles.resonant_arcana.fortune_burst",
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_abyss",
-        "preload": true
+        "name": "resonant_arcana:bursts/fortune_burst",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.ritual_abyss"
+    ]
   },
-  "ritual_shadow": {
+  "musou_cut": {
+    "subtitle": "subtitles.resonant_arcana.musou_cut",
     "sounds": [
       {
-        "name": "resonant_arcana:ritual_shadow",
-        "preload": true
+        "name": "resonant_arcana:bursts/musou_cut",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.ritual_shadow"
+    ]
   },
-  "doom_charge_bed": {
+  "wind_pulse": {
+    "subtitle": "subtitles.resonant_arcana.wind_pulse",
     "sounds": [
       {
-        "name": "resonant_arcana:doom_charge_bed",
-        "preload": true
+        "name": "resonant_arcana:bursts/wind_pulse",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.doom_charge_bed"
+    ]
   },
-  "doom_gravity_bed": {
+  "ice_shatter": {
+    "subtitle": "subtitles.resonant_arcana.ice_shatter",
     "sounds": [
       {
-        "name": "resonant_arcana:doom_gravity_bed",
-        "preload": true
+        "name": "resonant_arcana:bursts/ice_shatter",
+        "attenuation_distance": 32
       }
-    ],
-    "subtitle": "subtitles.resonant_arcana.doom_gravity_bed"
-  },
-  "doom_collapse": {
-    "sounds": [
-      {
-        "name": "resonant_arcana:doom_collapse",
-        "preload": true
-      }
-    ],
-    "subtitle": "subtitles.resonant_arcana.doom_collapse"
-  },
-  "orbital_detonation": {
-    "sounds": [
-      {
-        "name": "resonant_arcana:orbital_detonation",
-        "preload": true
-      }
-    ],
-    "subtitle": "subtitles.resonant_arcana.orbital_detonation"
+    ]
   }
 }

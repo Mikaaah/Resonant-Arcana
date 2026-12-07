@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.2.2 — Elemental Burst effects
+
+- Planet Befall uses a custom meteor model that descends diagonally, with a vertical fallback when the approach is obstructed.
+- Reworked Planet Befall’s charge, flight and impact particles and added distinct sound cues for all five elemental bursts.
+
+## 1.2.0 — Elemental Bursts
+
+- Reduced direct damage by 20% for all 43 existing offensive God and Cataclysm spells.
+- Added five Legendary Cataclysm bursts inspired by Zhongli, Qiqi, Raiden, Venti and Ganyu. [Mechanics and recipes](docs/ELEMENTAL_BURSTS.md).
+- Planet Befall drops a giant stone meteor and applies four seconds of Petrified, blocking movement, attacks and casting.
+- Preserver of Fortune heals allies and marks enemies for healing on allied direct hits, with a shared one-second interval per attacker.
+- Musou Shinsetsu releases a sword slash and four lightning cuts; Wind’s Grand Ode pulls ordinary enemies into an eight-pulse vortex; Celestial Shower drops twelve targeted icicles.
+- Added original icons, Legendary scroll recipes, casting poses, search keywords and per-spell first-person visibility settings for all five spells. The full optional catalogue contains 233 spells.
+- Preserved 1.1.4 visibility behavior and current audio, animations, optional integrations and terrain protection. Client and server must both use 1.2.0.
+
+## 1.1.4 — Per-spell first-person visibility
+
+- Added a separate `resonantarcana-spell-visibility.toml` client file with true/false settings for all 228 spells.
+- Added Mods → Resonant Arcana → Config → First-person view, with search, pages, reset and immediate saving.
+- true clears nearby particles from the first-person aim; false keeps full particles. Distant and third-person effects remain visible.
+- Carried exact spell identity through particle packets and tracked existing particles for live changes.
+- Lightning defaults to clear view; other spells default to full effects. Update both client and server.
+
+## 1.1.3 — God spell casting, sound and forms
+
+- Charge animations hold until release/cancellation; Eventide Horizon uses a steady charge pose and compact effect.
+- Reworked God spell audio with timed sun, moon, eclipse and Helvar impacts, including empty ground.
+- Removed dragon wings/flight and Tremorzilla’s head; its beam casts from the hands.
+- Primordial Sovereign becomes a volcanic eruption with native tephra while preserving its damage and allied buffs.
+
+## 1.1.2 — Particle visibility and launch height
+
+- Restored non-lightning particles, including Arcane Devastator and Doom Beam.
+- Restricted the former shared clear-view filter to lightning spells.
+- Raised beams/projectiles and Glacial Rupture so they can pass over one-block cover; taller walls still block them.
+
 ## 1.0.1 — Native spell spectacle and book lighting
 
 - Corrected inventory lighting on all nine 3D book model wrappers while retaining their original textures.

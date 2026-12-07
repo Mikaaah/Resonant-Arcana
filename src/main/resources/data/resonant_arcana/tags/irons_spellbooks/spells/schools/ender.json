@@ -72,6 +72,17 @@
     {
       "id": "resonant_arcana:helvar_final_edict",
       "required": false
-    }
+    },
+    "resonant_arcana:folded_passage",
+    "resonant_arcana:orbit_exchange",
+    {
+      "id": "resonant_arcana:stolen_shadow",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:oathbreaker_chains",
+      "required": false
+    },
+    "resonant_arcana:winds_grand_ode"
   ]
 }

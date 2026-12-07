@@ -24,6 +24,11 @@
     {
       "id": "resonant_arcana:candy_catastrophe",
       "required": false
-    }
+    },
+    "resonant_arcana:planet_befall",
+    "resonant_arcana:preserver_of_fortune",
+    "resonant_arcana:musou_shinsetsu",
+    "resonant_arcana:winds_grand_ode",
+    "resonant_arcana:celestial_shower"
   ]
 }

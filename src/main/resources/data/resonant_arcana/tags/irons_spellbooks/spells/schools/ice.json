@@ -52,6 +52,17 @@
     {
       "id": "resonant_arcana:yeti_world_heart",
       "required": false
-    }
+    },
+    "resonant_arcana:mirror_ice",
+    {
+      "id": "resonant_arcana:pressure_bell",
+      "required": false
+    },
+    {
+      "id": "resonant_arcana:whiteout_hunt",
+      "required": false
+    },
+    "resonant_arcana:preserver_of_fortune",
+    "resonant_arcana:celestial_shower"
   ]
 }
