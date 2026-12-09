@@ -49,19 +49,32 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
           set -euo pipefail
-          : "${CURSEFORGE_TOKEN:?The repository's CURSEFORGE_TOKEN secret is required}"
+          if [[ -z "$CURSEFORGE_TOKEN" ]]; then
+            echo "::error::Set the repository CURSEFORGE_TOKEN Actions secret before publishing"
+            exit 1
+          fi
           cd releases/1.3.0
-          curl --silent --show-error --fail-with-body --max-time 150 \
+          http_code=$(curl --silent --show-error --max-time 150 --write-out '%{http_code}' \
             --header "X-Api-Token: ${CURSEFORGE_TOKEN}" \
             --form 'metadata=<metadata.json' \
             --form 'file=@resonant-arcana-1.3.0-neoforge-1.21.1.jar;type=application/java-archive' \
             --output response.json \
-            https://minecraft.curseforge.com/api/projects/1750997/upload-file
-          python3 - <<'PY'
+            https://minecraft.curseforge.com/api/projects/1750997/upload-file)
+          python3 - "$http_code" <<'PY'
           import json
           import os
+          import sys
           from pathlib import Path
-          result = json.loads(Path('response.json').read_text())
+          raw = Path('response.json').read_text()
+          if int(sys.argv[1]) not in range(200, 300):
+              token = os.environ['CURSEFORGE_TOKEN']
+              try:
+                  error = json.loads(raw)
+                  message = error.get('errorMessage', error.get('message', '')) if isinstance(error, dict) else ''
+              except ValueError:
+                  message = ''
+              raise SystemExit(f'CurseForge HTTP {sys.argv[1]} ' + str(message).replace(token, '[redacted]')[:450])
+          result = json.loads(raw)
           file_id = int(result['id'])
           assert file_id > 0
           link = f'https://www.curseforge.com/minecraft/mc-mods/resonant-arcana/files/{file_id}'
