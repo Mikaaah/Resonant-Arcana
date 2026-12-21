@@ -1,0 +1,91 @@
+name: Publish Resonant Arcana 1.4.0 to CurseForge
+on:
+  push:
+    branches: ['release/1.4.0-curseforge']
+    paths: ['releases/1.4.0/UPLOAD']
+permissions:
+  contents: read
+concurrency:
+  group: resonant-arcana-curseforge-1.4.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Mikaaah/Resonant-Arcana' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the release and create upload metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd releases/1.4.0
+          sha256sum --check <<'SHA'
+          9bab66cc5303a61ea303c644bfb356cc30bdc95e5bae69535d388195c42888c5  resonant-arcana-1.4.0-the-orchestra-update-neoforge-1.21.1.jar
+          SHA
+          python3 - <<'PY'
+          import json, re, tomllib, zipfile
+          from pathlib import Path
+          from urllib.request import urlopen
+          project = 'https://www.curseforge.com/api/v1/mods/1750997/files?pageIndex=0&pageSize=50&sort=dateCreated&sortDescending=true'
+          with urlopen(project, timeout=30) as response:
+              files = json.load(response)['data']
+          if any(re.search(r'(?<![\d.])1\.4\.0(?!\d)', (file.get('fileName') or '') + ' ' + (file.get('displayName') or '')) for file in files):
+              raise SystemExit('A 1.4.0 file already exists on CurseForge')
+          with zipfile.ZipFile('resonant-arcana-1.4.0-the-orchestra-update-neoforge-1.21.1.jar') as jar:
+              assert jar.testzip() is None
+              mod = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())["mods"][0]
+              assert mod["modId"] == "resonant_arcana" and mod["version"] == "1.4.0"
+              assert len(json.loads(jar.read("assets/resonant_arcana/catalogue.json"))["spells"]) == 278
+          changelog = Path('CHANGELOG.html').read_text(encoding='utf-8')
+          assert "The Orchestra Update" in changelog
+          metadata = {
+              'changelog': changelog,
+              'changelogType': 'html',
+              'displayName': 'Resonant Arcana 1.4.0 — The Orchestra Update',
+              'gameVersionNames': ['1.21.1', 'NeoForge', 'Client', 'Server'],
+              'releaseType': 'release',
+              'relations': {'projects': [{'slug': 'irons-spells-n-spellbooks', 'type': 'requiredDependency'}]},
+          }
+          Path('metadata.json').write_text(json.dumps(metadata, ensure_ascii=False), encoding='utf-8')
+          PY
+      - name: Publish the verified JAR and report the file ID
+        shell: bash
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CURSEFORGE_TOKEN" ]]; then
+            echo "::error::Set the repository CURSEFORGE_TOKEN Actions secret before publishing"
+            exit 1
+          fi
+          cd releases/1.4.0
+          http_code=$(curl --silent --show-error --max-time 150 --write-out '%{http_code}' \
+            --header "X-Api-Token: ${CURSEFORGE_TOKEN}" \
+            --form 'metadata=<metadata.json' \
+            --form 'file=@resonant-arcana-1.4.0-the-orchestra-update-neoforge-1.21.1.jar;type=application/java-archive' \
+            --output response.json \
+            https://minecraft.curseforge.com/api/projects/1750997/upload-file)
+          python3 - "$http_code" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          raw = Path('response.json').read_text()
+          if int(sys.argv[1]) not in range(200, 300):
+              token = os.environ['CURSEFORGE_TOKEN']
+              try:
+                  error = json.loads(raw)
+                  message = error.get('errorMessage', error.get('message', '')) if isinstance(error, dict) else ''
+              except ValueError:
+                  message = ''
+              raise SystemExit(f'CurseForge HTTP {sys.argv[1]} ' + str(message).replace(token, '[redacted]')[:450])
+          result = json.loads(raw)
+          file_id = int(result['id'])
+          assert file_id > 0
+          link = f'https://www.curseforge.com/minecraft/mc-mods/resonant-arcana/files/{file_id}'
+          print(f'CurseForge file {file_id}: {link}')
+          print(f'::notice title=CurseForge file {file_id}::{link}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write(f'[CurseForge file {file_id}]({link})\n')
+          PY
